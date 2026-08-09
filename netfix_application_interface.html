@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetFix - Tiket Gangguan Jaringan TJKT</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Font Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased">
+
+  <!-- Container Toast Notification -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full"></div>
+
+  <!-- Header Navigation -->
+  <header class="bg-slate-950 border-b border-slate-800 sticky top-0 z-40 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+      
+      <div class="flex items-center space-x-3">
+        <div class="bg-gradient-to-tr from-indigo-600 to-emerald-500 p-2.5 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+          <i class="fa-solid fa-screwdriver-wrench text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-tight tracking-wide text-white">NetFix <span class="text-emerald-400">TJKT</span></h1>
+          <p class="text-xs text-slate-400">Sistem Pelaporan & Helpdesk Gangguan Lab</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-ping"></span> Live Server
+        </span>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full">
+
+    <!-- Navigation Tabs -->
+    <div class="flex overflow-x-auto space-x-2 border-b border-slate-800 mb-6 pb-2 no-scrollbar">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
+        <i class="fa-solid fa-chart-line"></i> Dashboard
+      </button>
+      <button onclick="switchTab('create')" id="tab-create" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all text-slate-400 hover:text-white hover:bg-slate-800">
+        <i class="fa-solid fa-circle-plus"></i> Laporkan Gangguan
+      </button>
+      <button onclick="switchTab('tracking')" id="tab-tracking" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all text-slate-400 hover:text-white hover:bg-slate-800">
+        <i class="fa-solid fa-list-check"></i> Pelacakan Tiket
+      </button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="content-dashboard" class="tab-content block space-y-6">
+      
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <div class="bg-slate-800/80 backdrop-blur-md p-5 rounded-2xl border border-slate-700/60 shadow-lg flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Tiket Masuk</p>
+            <h3 class="text-3xl font-extrabold text-white mt-1" id="stat-total">--</h3>
+            <p class="text-xs text-slate-400 mt-1">Seluruh Laporan</p>
+          </div>
+          <div class="w-12 h-12 bg-indigo-500/20 text-indigo-400 rounded-xl flex items-center justify-center text-xl border border-indigo-500/30">
+            <i class="fa-solid fa-ticket"></i>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 backdrop-blur-md p-5 rounded-2xl border border-slate-700/60 shadow-lg flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tiket Baru (Pending)</p>
+            <h3 class="text-3xl font-extrabold text-amber-400 mt-1" id="stat-baru">--</h3>
+            <p class="text-xs text-slate-400 mt-1">Menunggu Teknisi</p>
+          </div>
+          <div class="w-12 h-12 bg-amber-500/20 text-amber-400 rounded-xl flex items-center justify-center text-xl border border-amber-500/30">
+            <i class="fa-solid fa-clock"></i>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 backdrop-blur-md p-5 rounded-2xl border border-slate-700/60 shadow-lg flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sedang Diproses</p>
+            <h3 class="text-3xl font-extrabold text-blue-400 mt-1" id="stat-diproses">--</h3>
+            <p class="text-xs text-slate-400 mt-1">Dalam Penanganan</p>
+          </div>
+          <div class="w-12 h-12 bg-blue-500/20 text-blue-400 rounded-xl flex items-center justify-center text-xl border border-blue-500/30">
+            <i class="fa-solid fa-gears"></i>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 backdrop-blur-md p-5 rounded-2xl border border-slate-700/60 shadow-lg flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Selesai Ditangani</p>
+            <h3 class="text-3xl font-extrabold text-emerald-400 mt-1" id="stat-selesai">--</h3>
+            <p class="text-xs text-slate-400 mt-1">Masalah Tuntas</p>
+          </div>
+          <div class="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center text-xl border border-emerald-500/30">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Action & Recent Tickets -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Recent Tickets Table -->
+        <div class="lg:col-span-2 bg-slate-800/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-lg p-5">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Laporan Gangguan Terbaru
+            </h2>
+            <button onclick="switchTab('tracking')" class="text-xs font-semibold text-indigo-400 hover:underline">Lihat Semua Tiket</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900/60 text-slate-400 font-semibold text-xs uppercase tracking-wider">
+                <tr>
+                  <th class="p-3">ID Tiket</th>
+                  <th class="p-3">Pelapor</th>
+                  <th class="p-3">Lokasi</th>
+                  <th class="p-3">Prioritas</th>
+                  <th class="p-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="recent-tickets-body" class="divide-y divide-slate-700/50 text-slate-300">
+                <tr><td colspan="5" class="p-4 text-center text-slate-500">Memuat statistik...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Quick Access Action Card -->
+        <div class="bg-gradient-to-br from-indigo-900/90 to-slate-900 p-6 rounded-2xl border border-indigo-500/30 shadow-xl flex flex-col justify-between">
+          <div>
+            <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Aksi Cepat</span>
+            <h3 class="text-xl font-bold text-white mt-4">Ada Kendala Jaringan?</h3>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+              Laporkan masalah perangkat keras, koneksi internet, switch, router, atau splicing FO di laboratorium TJKT agar dapat segera ditangani oleh tim teknisi.
+            </p>
+          </div>
+
+          <div class="mt-6">
+            <button onclick="switchTab('create')" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-xl transition text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+              <i class="fa-solid fa-plus-circle text-base"></i> Buat Tiket Gangguan Baru
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 2: PELAPORAN GANGGUAN (CREATE TICKET) -->
+    <section id="content-create" class="tab-content hidden max-w-3xl mx-auto">
+      
+      <div class="bg-slate-800/90 backdrop-blur-md rounded-2xl border border-slate-700/60 p-6 shadow-xl space-y-6">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-emerald-400"></i> Formulir Pelaporan Gangguan Teknis
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Isi formulir berikut dengan jelas untuk mempercepat proses penanganan oleh teknisi.</p>
+        </div>
+
+        <form id="formTicket" onsubmit="handleCreateTicket(event)" class="space-y-4">
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Nama Lengkap Pelapor *</label>
+              <input type="text" id="inputNamaPelapor" required placeholder="Contoh: Ahmad Fauzi" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Peran *</label>
+              <select id="inputPeran" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Siswa">Siswa</option>
+                <option value="Guru">Guru Praktikum</option>
+                <option value="Kepala Lab">Kepala Lab</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Email Pelapor (Notifikasi) *</label>
+              <input type="email" id="inputEmail" required placeholder="nama@smkn1bms.sch.id" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Lokasi / Lab Praktikum *</label>
+              <input type="text" id="inputLokasi" required placeholder="Contoh: Lab TJKT 1 - PC 05" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Kategori Gangguan *</label>
+              <select id="inputKategori" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Koneksi Internet">Koneksi Internet / LAN</option>
+                <option value="Switch / Router">Switch / Router MikroTik</option>
+                <option value="Hardware PC">Hardware / Komputer PC</option>
+                <option value="Fiber Optic">Fiber Optic / Splicer</option>
+                <option value="Wireless Access Point">Wireless Access Point</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Tingkat Prioritas *</label>
+              <select id="inputPrioritas" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Rendah">Rendah (Dapat Menunggu)</option>
+                <option value="Sedang" selected>Sedang (Menghambat Praktikum)</option>
+                <option value="Tinggi">Tinggi (Perangkat Mati Total)</option>
+                <option value="Darurat">Darurat (Seluruh Lab Down)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Judul Ringkas Masalah *</label>
+            <input type="text" id="inputJudul" required placeholder="Contoh: PC 05 Tidak Mendapatkan IP Address (DHCP Failed)" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Deskripsi Rinci Gangguan *</label>
+            <textarea id="inputDeskripsi" rows="4" required placeholder="Jelaskan secara detail kronologi atau pesan error yang muncul..." class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+
+          <div class="pt-4 flex justify-end gap-3 border-t border-slate-700/60">
+            <button type="reset" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-sm transition">Reset</button>
+            <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm shadow-lg shadow-emerald-600/30 transition flex items-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i> Kirim Laporan Tiket
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+    </section>
+
+    <!-- TAB 3: PELACAKAN & DAFTAR TIKET -->
+    <section id="content-tracking" class="tab-content hidden space-y-4">
+      
+      <!-- Top Action Bar -->
+      <div class="bg-slate-800/80 backdrop-blur-md p-4 rounded-2xl border border-slate-700/60 shadow-lg flex flex-col md:flex-row gap-3 justify-between items-center">
+        
+        <!-- Search & Filters -->
+        <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto flex-grow max-w-2xl">
+          <div class="relative w-full">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="track-search" onkeyup="debounceSearch()" placeholder="Cari ID Tiket, Pelapor, Judul, Lokasi..." class="w-full pl-10 pr-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          
+          <select id="track-status-filter" onchange="loadTicketsData(1)" class="bg-slate-900 border border-slate-700 rounded-xl text-sm px-3 py-2 text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">Semua Status</option>
+            <option value="Baru">Baru</option>
+            <option value="Diproses">Diproses</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Ditutup">Ditutup</option>
+          </select>
+
+          <select id="track-priority-filter" onchange="loadTicketsData(1)" class="bg-slate-900 border border-slate-700 rounded-xl text-sm px-3 py-2 text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">Semua Prioritas</option>
+            <option value="Rendah">Rendah</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Tinggi">Tinggi</option>
+            <option value="Darurat">Darurat</option>
+          </select>
+        </div>
+
+        <button onclick="switchTab('create')" class="w-full md:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition">
+          <i class="fa-solid fa-plus"></i> Tiket Baru
+        </button>
+
+      </div>
+
+      <!-- Tickets Table -->
+      <div class="bg-slate-800/80 backdrop-blur-md rounded-2xl border border-slate-700/60 shadow-lg overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-950 text-slate-400 font-semibold text-xs uppercase tracking-wider border-b border-slate-700/60">
+              <tr>
+                <th class="p-3.5">ID Tiket</th>
+                <th class="p-3.5">Pelapor & Peran</th>
+                <th class="p-3.5">Lokasi / Lab</th>
+                <th class="p-3.5">Judul Masalah</th>
+                <th class="p-3.5">Prioritas</th>
+                <th class="p-3.5">Status</th>
+                <th class="p-3.5">Teknisi</th>
+                <th class="p-3.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-table-body" class="divide-y divide-slate-700/50 text-slate-300">
+              <tr><td colspan="8" class="p-6 text-center text-slate-500">Memuat data tiket...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="p-4 bg-slate-900/60 border-t border-slate-700/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p class="text-xs text-slate-400" id="pagination-info">Menampilkan -- data</p>
+          <div class="flex items-center gap-2" id="pagination-btns"></div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL EDIT / UPDATE STATUS TIKET -->
+  <div id="modalUpdate" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      
+      <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+        <h3 class="font-bold text-white text-base flex items-center gap-2" id="modalUpdateTitle">
+          <i class="fa-solid fa-gears text-indigo-400"></i> Pembaruan Penanganan Tiket
+        </h3>
+        <button onclick="closeModal('modalUpdate')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <form id="formUpdate" onsubmit="handleSaveUpdateStatus(event)" class="p-6 space-y-4">
+        <input type="hidden" id="updateTicketId">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Status Penanganan Tiket *</label>
+          <select id="updateStatus" required class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:ring-2 focus:ring-indigo-500">
+            <option value="Baru">Baru (Menunggu)</option>
+            <option value="Diproses">Diproses (Sedang Ditangani)</option>
+            <option value="Selesai">Selesai (Sudah Diperbaiki)</option>
+            <option value="Ditutup">Ditutup (Batal/Nonaktif)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Nama Teknisi Penanggungjawab *</label>
+          <input type="text" id="updateTeknisi" required placeholder="Contoh: Budi Santoso, S.ST" class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Catatan Penanganan & Solusi</label>
+          <textarea id="updateCatatan" rows="3" placeholder="Tuliskan tindakan perbaikan yang telah dilakukan..." class="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="pt-4 flex justify-end gap-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('modalUpdate')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-sm">Batal</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm shadow-md">Simpan Pembaruan</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- FRONTEND LOGIC JS -->
+  <script>
+    // State Global Management
+    let currentPage = 1;
+    let searchTimeout = null;
+
+    // Fallback Mock State untuk Pengujian Langsung Canvas Browser
+    const mockState = {
+      tiket: [
+        { rowIndex: 2, id: "TKT-2026-1001", pelapor: "Rizky Ramadhan", peran: "Siswa", email: "rizky@smkn1bms.sch.id", lokasi: "Lab TJKT 1 - PC 12", kategori: "Koneksi Internet", prioritas: "Tinggi", judul: "Kabel UTP Putus di PC 12", deskripsi: "Indikator LAN port mati.", status: "Diproses", teknisi: "Budi Santoso, S.ST", catatan: "Pengecekan kabel RJ45", tglLapor: "01 Agt 2026, 08:30", tglSelesai: "-" },
+        { rowIndex: 3, id: "TKT-2026-1002", pelapor: "Ahmad Fauzi, S.Kom", peran: "Guru", email: "ahmad@smkn1bms.sch.id", lokasi: "Lab TJKT 2 (Server)", kategori: "Switch / Router", prioritas: "Darurat", judul: "Router MikroTik Reboot Sendiri", deskripsi: "Sering overheating.", status: "Baru", teknisi: "Belum Ditugaskan", catatan: "-", tglLapor: "01 Agt 2026, 09:15", tglSelesai: "-" }
+      ]
+    };
+
+    const isGasAvailable = () => typeof google !== 'undefined' && google.script && google.script.run;
+
+    // Window Init Load
+    window.onload = function() {
+      loadDashboardStats();
+      loadTicketsData(1);
+    };
+
+    // Tab Navigation Switcher
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-600/30');
+        btn.classList.add('text-slate-400');
+      });
+
+      document.getElementById(`content-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-600/30');
+
+      if (tabName === 'dashboard') loadDashboardStats();
+      if (tabName === 'tracking') loadTicketsData(currentPage);
+    }
+
+    // Dashboard Fetching
+    function loadDashboardStats() {
+      if (isGasAvailable()) {
+        google.script.run.withSuccessHandler(onDashboardLoaded).getDashboardStats();
+      } else {
+        // Fallback Mock Data
+        onDashboardLoaded({
+          success: true,
+          stats: { totalTiket: mockState.tiket.length, totalBaru: 1, totalDiproses: 1, totalSelesai: 0, totalDarurat: 1 },
+          recentTickets: mockState.tiket
+        });
+      }
+    }
+
+    function onDashboardLoaded(res) {
+      if (!res.success) return showToast(res.message, 'error');
+
+      document.getElementById('stat-total').innerText = res.stats.totalTiket;
+      document.getElementById('stat-baru').innerText = res.stats.totalBaru;
+      document.getElementById('stat-diproses').innerText = res.stats.totalDiproses;
+      document.getElementById('stat-selesai').innerText = res.stats.totalSelesai;
+
+      const body = document.getElementById('recent-tickets-body');
+      if (!res.recentTickets || res.recentTickets.length === 0) {
+        body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">Belum ada laporan tiket.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = res.recentTickets.map(item => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="p-3 font-mono text-xs font-bold text-indigo-400">${item.id}</td>
+          <td class="p-3 font-medium text-slate-200">${item.pelapor}</td>
+          <td class="p-3 text-xs text-slate-400">${item.lokasi}</td>
+          <td class="p-3">${getPriorityBadge(item.prioritas)}</td>
+          <td class="p-3">${getStatusBadge(item.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Tickets Tracking & Search
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => loadTicketsData(1), 300);
+    }
+
+    function loadTicketsData(page = 1) {
+      currentPage = page;
+      const search = document.getElementById('track-search').value;
+      const status = document.getElementById('track-status-filter').value;
+      const priority = document.getElementById('track-priority-filter').value;
+
+      if (isGasAvailable()) {
+        google.script.run
+          .withSuccessHandler(onTicketsLoaded)
+          .getTicketsData(page, 10, search, status, priority);
+      } else {
+        let items = mockState.tiket;
+        onTicketsLoaded({
+          success: true,
+          items,
+          totalPages: 1,
+          totalItems: items.length,
+          currentPage: page
+        });
+      }
+    }
+
+    function onTicketsLoaded(res) {
+      if (!res.success) return showToast(res.message, 'error');
+
+      const body = document.getElementById('tickets-table-body');
+      if (res.items.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-500">Tidak ada tiket ditemukan.</td></tr>';
+      } else {
+        body.innerHTML = res.items.map(item => `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="p-3.5 font-mono text-xs font-bold text-indigo-400">${item.id}</td>
+            <td class="p-3.5">
+              <div class="font-semibold text-white">${item.pelapor}</div>
+              <div class="text-xs text-slate-400">${item.peran}</div>
+            </td>
+            <td class="p-3.5 text-xs text-slate-300">${item.lokasi}</td>
+            <td class="p-3.5">
+              <div class="font-medium text-slate-200 max-w-xs truncate" title="${item.judul}">${item.judul}</div>
+              <div class="text-xs text-slate-400">${item.kategori}</div>
+            </td>
+            <td class="p-3.5">${getPriorityBadge(item.prioritas)}</td>
+            <td class="p-3.5">${getStatusBadge(item.status)}</td>
+            <td class="p-3.5 text-xs text-slate-300">${item.teknisi || '-'}</td>
+            <td class="p-3.5 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick='openModalUpdate(${JSON.stringify(item)})' title="Update Penanganan" class="p-2 text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition"><i class="fa-solid fa-pen-to-square"></i></button>
+                <button onclick="confirmDeleteTicket(${item.rowIndex})" title="Hapus Tiket" class="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('pagination-info').innerText = `Menampilkan ${res.items.length} dari ${res.totalItems} tiket`;
+      renderPagination('pagination-btns', res.currentPage, res.totalPages);
+    }
+
+    // Handlers CRUD Form
+    function handleCreateTicket(e) {
+      e.preventDefault();
+      const form = {
+        namaPelapor: document.getElementById('inputNamaPelapor').value.trim(),
+        peran: document.getElementById('inputPeran').value,
+        email: document.getElementById('inputEmail').value.trim(),
+        lokasi: document.getElementById('inputLokasi').value.trim(),
+        kategori: document.getElementById('inputKategori').value,
+        prioritas: document.getElementById('inputPrioritas').value,
+        judulMasalah: document.getElementById('inputJudul').value.trim(),
+        deskripsi: document.getElementById('inputDeskripsi').value.trim()
+      };
+
+      if (!form.namaPelapor || !form.email || !form.lokasi || !form.judulMasalah) {
+        return showToast('Harap lengkapi semua field wajib!', 'warning');
+      }
+
+      if (isGasAvailable()) {
+        google.script.run.withSuccessHandler(res => {
+          if (res.success) {
+            showToast(res.message, 'success');
+            document.getElementById('formTicket').reset();
+            switchTab('tracking');
+          } else {
+            showToast(res.message, 'error');
+          }
+        }).createTicket(form);
+      } else {
+        showToast('Tiket berhasil dilaporkan (Mode Pengujian Mock)!', 'success');
+        document.getElementById('formTicket').reset();
+        switchTab('tracking');
+      }
+    }
+
+    function openModalUpdate(item) {
+      document.getElementById('updateTicketId').value = item.id;
+      document.getElementById('updateStatus').value = item.status;
+      document.getElementById('updateTeknisi').value = item.teknisi !== 'Belum Ditugaskan' ? item.teknisi : '';
+      document.getElementById('updateCatatan').value = item.catatan !== '-' ? item.catatan : '';
+
+      document.getElementById('modalUpdateTitle').innerHTML = `<i class="fa-solid fa-gears text-indigo-400"></i> Update Tiket ${item.id}`;
+      document.getElementById('modalUpdate').classList.remove('hidden');
+    }
+
+    function handleSaveUpdateStatus(e) {
+      e.preventDefault();
+      const id = document.getElementById('updateTicketId').value;
+      const status = document.getElementById('updateStatus').value;
+      const teknisi = document.getElementById('updateTeknisi').value.trim();
+      const catatan = document.getElementById('updateCatatan').value.trim();
+
+      if (isGasAvailable()) {
+        google.script.run.withSuccessHandler(res => {
+          if (res.success) {
+            showToast(res.message, 'success');
+            closeModal('modalUpdate');
+            loadTicketsData(currentPage);
+          } else {
+            showToast(res.message, 'error');
+          }
+        }).updateTicketStatus(id, status, teknisi, catatan);
+      } else {
+        showToast('Status tiket berhasil diperbarui (Mode Mock)!', 'success');
+        closeModal('modalUpdate');
+        loadTicketsData(1);
+      }
+    }
+
+    function confirmDeleteTicket(rowIndex) {
+      if (confirm('Apakah Anda yakin ingin menghapus data tiket ini secara permanen?')) {
+        if (isGasAvailable()) {
+          google.script.run.withSuccessHandler(res => {
+            if (res.success) {
+              showToast(res.message, 'success');
+              loadTicketsData(currentPage);
+            } else {
+              showToast(res.message, 'error');
+            }
+          }).deleteTicket(rowIndex);
+        } else {
+          showToast('Tiket berhasil dihapus (Mode Mock)!', 'success');
+          loadTicketsData(1);
+        }
+      }
+    }
+
+    // UI Helpers
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Baru') return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Baru</span>';
+      if (status === 'Dipproses' || status === 'Diproses') return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">Diproses</span>';
+      if (status === 'Selesai') return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Selesai</span>';
+      return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/20">Ditutup</span>';
+    }
+
+    function getPriorityBadge(priority) {
+      if (priority === 'Darurat') return '<span class="px-2 py-0.5 rounded text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse">Darurat</span>';
+      if (priority === 'Tinggi') return '<span class="px-2 py-0.5 rounded text-xs font-medium bg-orange-500/20 text-orange-400">Tinggi</span>';
+      if (priority === 'Sedang') return '<span class="px-2 py-0.5 rounded text-xs font-medium bg-amber-500/20 text-amber-400">Sedang</span>';
+      return '<span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-700 text-slate-300">Rendah</span>';
+    }
+
+    function renderPagination(containerId, current, total) {
+      const el = document.getElementById(containerId);
+      if (total <= 1) { el.innerHTML = ''; return; }
+      let html = '';
+      for (let i = 1; i <= total; i++) {
+        const active = i === current ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700';
+        html += `<button onclick="loadTicketsData(${i})" class="px-3 py-1 text-xs font-semibold rounded-lg ${active}">${i}</button>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-900 border-emerald-700 text-emerald-100',
+        error: 'bg-rose-900 border-rose-700 text-rose-100',
+        warning: 'bg-amber-900 border-amber-700 text-amber-100',
+        info: 'bg-slate-800 border-slate-700 text-slate-100'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `p-4 rounded-xl shadow-2xl text-xs font-semibold border flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>`;
+
+      document.getElementById('toastContainer').appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+  </script>
+</body>
+</html>
